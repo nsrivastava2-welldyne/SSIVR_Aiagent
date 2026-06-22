@@ -1,0 +1,1164 @@
+openapi: 3.0.1
+info:
+  title: Healthcare Patient API
+  description: API Gateway for customer authentication and prescription refills in healthcare
+  version: 1.0.0
+  contact:
+    name: Healthcare Support Team
+
+servers:
+  - url: https://48sg701g96.execute-api.us-east-1.amazonaws.com/dev
+    description: AWS API Gateway endpoint
+
+paths:
+  /Patients/Search:
+    get:
+      operationId: searchPatientsByPhoneNumber
+      summary: Search patients by phone number
+      description: Search for patients using the PhoneNumber query parameter. IMPORTANT - PhoneNumber must be the 10-digit caller phone number only, for example 3239414952. Do not pass XML/tag text, labels, placeholders, or values such as </PhoneNumber>, <PhoneNumber>, PhoneNumber, AWS_CONNECT_CALLER_PHONE_NUMBER, null, or an empty string.
+      servers:
+        - url: https://ivr.uat-welldyne.com
+          description: Welldyne IVR UAT endpoint
+      tags:
+        - Patients
+      parameters:
+        - name: PhoneNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Patient phone number as 10 digits only, no dashes, spaces, labels, XML tags, or placeholders. Correct example 3239414952. Incorrect examples include </PhoneNumber>, <PhoneNumber>, PhoneNumber, and AWS_CONNECT_CALLER_PHONE_NUMBER.
+          example: '3239414952'
+      responses:
+        '200':
+          description: Matching patient records retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    epostPatientNum:
+                      type: integer
+                      description: Internal patient number
+                      example: 803761
+                    phoneNumber:
+                      type: string
+                      description: Formatted patient phone number
+                      example: '+1 (323) 941-4952'
+                    memberId:
+                      type: string
+                      nullable: true
+                      description: Member ID
+                      example: null
+                    carrierId:
+                      type: string
+                      description: Carrier ID
+                      example: 'AUTOCREATED-TESTBB14'
+                    groupId:
+                      type: string
+                      description: Group ID
+                      example: 'TESTBB14'
+                    firstName:
+                      type: string
+                      description: Patient first name
+                      example: 'LUFFY'
+                    lastName:
+                      type: string
+                      description: Patient last name
+                      example: 'GODOY'
+                    billingZipCode:
+                      type: string
+                      description: Billing zip code
+                      example: '33810'
+                    shippingZipCode:
+                      type: string
+                      description: Shipping zip code
+                      example: '33810'
+                    birthDate:
+                      type: string
+                      format: date-time
+                      description: Patient birth date
+                      example: '2001-11-15T00:00:00'
+                    status:
+                      type: string
+                      description: Patient account status
+                      example: 'ACTIVE'
+                    mfi:
+                      type: string
+                      description: MFI number
+                      example: '1067862'
+              example:
+                - epostPatientNum: 803761
+                  phoneNumber: '+1 (323) 941-4952'
+                  memberId: null
+                  carrierId: 'AUTOCREATED-TESTBB14'
+                  groupId: 'TESTBB14'
+                  firstName: 'LUFFY'
+                  lastName: 'GODOY'
+                  billingZipCode: '33810'
+                  shippingZipCode: '33810'
+                  birthDate: '2001-11-15T00:00:00'
+                  status: 'ACTIVE'
+                  mfi: '1067862'
+
+  /authentication:
+    get:
+      operationId: authenticateCustomer
+      summary: Authenticate customer
+      description: Authenticate a customer using phone number, date of birth, and zipcode. Returns authStatus (1=success, 0=failed).
+      tags:
+        - Authentication
+      parameters:
+        - name: PhoneNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Customer phone number (10 digits, no dashes or spaces)
+          example: '3237300432'
+        - name: ZipCode
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Customer zipcode (5 digits)
+          example: '33810'
+        - name: DOB
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Customer date of birth in MMDDYYYY format
+          example: '07151957'
+      responses:
+        '200':
+          description: Authentication response. Check authStatus - 1 means success, 0 means failed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authStatus:
+                    type: integer
+                    enum: [0, 1]
+                    description: Authentication status. 1 = authenticated successfully, 0 = authentication failed.
+                    example: 1
+                  SSIVR_Authentication_ErrorStatus:
+                    type: string
+                    description: Error status message
+                    example: 'none'
+                  state:
+                    type: string
+                    nullable: true
+                    description: Customer state from default shipping address
+                    example: 'FL'
+                  patientDetailResponse:
+                    type: object
+                    nullable: true
+                    description: Detailed patient information
+                    properties:
+                      epostPatientNum:
+                        type: integer
+                        description: Internal patient number
+                        example: 803003
+                      phoneNumber:
+                        type: string
+                        description: Phone number
+                        example: '7300432'
+                      firstName:
+                        type: string
+                        description: Patient first name
+                        example: 'TESTTELEPHONY'
+                      lastName:
+                        type: string
+                        description: Patient last name
+                        example: 'TEST'
+                      addresses:
+                        type: array
+                        description: Patient addresses
+                        items:
+                          type: object
+                          properties:
+                            defaultShip:
+                              type: boolean
+                              description: Is default shipping address
+                              example: true
+                            defaultBill:
+                              type: boolean
+                              description: Is default billing address
+                              example: true
+                            addressSeqNum:
+                              type: integer
+                              example: 1038886
+                            line1:
+                              type: string
+                              example: '55 EAGLE STREET'
+                            line2:
+                              type: string
+                              example: ''
+                            line3:
+                              type: string
+                              example: ''
+                            city:
+                              type: string
+                              example: 'LAKELAND'
+                            state:
+                              type: string
+                              example: 'FL'
+                            zipCode:
+                              type: string
+                              example: '33810'
+                            zipCodeFour:
+                              type: string
+                              nullable: true
+                              example: null
+                            poBox:
+                              type: boolean
+                              example: false
+                            countryCode:
+                              type: string
+                              nullable: true
+                              example: null
+                      birthDate:
+                        type: string
+                        format: date-time
+                        description: Patient birth date
+                        example: '1958-07-15T00:00:00'
+                      allergiesVerified:
+                        type: boolean
+                        description: Whether allergies have been verified
+                        example: true
+                      noPayPatient:
+                        type: boolean
+                        description: No pay patient flag
+                        example: false
+                  memberId:
+                    type: string
+                    nullable: true
+                    description: Member ID
+                    example: 'null'
+                  epostPatientNum:
+                    type: integer
+                    description: Patient number
+                    example: 803003
+                  customersName:
+                    type: string
+                    description: Full customer name
+                    example: 'TESTTELEPHONY TEST'
+                  customersFirstName:
+                    type: string
+                    description: Customer first name
+                    example: 'TESTTELEPHONY'
+                  patientDetails:
+                    type: string
+                    description: Formatted patient details string
+                    example: '{dob=1958-07-15T00:00:00, zip=33810, name=TESTTELEPHONY TEST, epostPatientNum=803003, memberId=null}'
+                  queueParams:
+                    type: string
+                    description: Queue parameters for call routing
+                    example: '{callerName=TESTTELEPHONY TEST, CallerNumber={registeredNumber=3237300432, callerID=37300432}, status=Verified Member}'
+                  status:
+                    type: integer
+                    description: HTTP status code
+                    example: 200
+                  apiReceivedData:
+                    type: array
+                    description: Array of customer data from the search API
+                    items:
+                      type: object
+                      properties:
+                        epostPatientNum:
+                          type: integer
+                          description: Internal patient number
+                          example: 803003
+                        phoneNumber:
+                          type: string
+                          description: Formatted phone number
+                          example: '+1 (323) 730-0432'
+                        memberId:
+                          type: string
+                          nullable: true
+                          description: Member ID
+                          example: null
+                        carrierId:
+                          type: string
+                          description: Carrier ID
+                          example: 'HDNOVARTIS'
+                        groupId:
+                          type: string
+                          description: Group ID
+                          example: 'COSBRIDGE'
+                        firstName:
+                          type: string
+                          description: Customer first name
+                          example: 'TESTTELEPHONY'
+                        lastName:
+                          type: string
+                          description: Customer last name
+                          example: 'TEST'
+                        billingZipCode:
+                          type: string
+                          description: Billing zip code
+                          example: '33810'
+                        shippingZipCode:
+                          type: string
+                          description: Shipping zip code
+                          example: '33810'
+                        birthDate:
+                          type: string
+                          format: date-time
+                          description: Customer birth date
+                          example: '1958-07-15T00:00:00'
+                        status:
+                          type: string
+                          description: Customer account status
+                          example: 'ACTIVE'
+                        mfi:
+                          type: string
+                          description: MFI number
+                          example: '1067104'
+              example:
+                authStatus: 1
+                SSIVR_Authentication_ErrorStatus: 'none'
+                state: 'FL'
+                patientDetailResponse:
+                  epostPatientNum: 803003
+                  phoneNumber: '7300432'
+                  firstName: 'TESTTELEPHONY'
+                  lastName: 'TEST'
+                  addresses:
+                    - defaultShip: true
+                      defaultBill: true
+                      addressSeqNum: 1038886
+                      line1: '55 EAGLE STREET'
+                      line2: ''
+                      line3: ''
+                      city: 'LAKELAND'
+                      state: 'FL'
+                      zipCode: '33810'
+                      zipCodeFour: null
+                      poBox: false
+                      countryCode: null
+                  birthDate: '1958-07-15T00:00:00'
+                  allergiesVerified: true
+                  noPayPatient: false
+                memberId: 'null'
+                epostPatientNum: 803003
+                customersName: 'TESTTELEPHONY TEST'
+                customersFirstName: 'TESTTELEPHONY'
+                patientDetails: '{dob=1958-07-15T00:00:00, zip=33810, name=TESTTELEPHONY TEST, epostPatientNum=803003, memberId=null}'
+                queueParams: '{callerName=TESTTELEPHONY TEST, CallerNumber={registeredNumber=3237300432, callerID=37300432}, status=Verified Member}'
+                status: 200
+                apiReceivedData:
+                  - epostPatientNum: 803003
+                    phoneNumber: '+1 (323) 730-0432'
+                    memberId: null
+                    carrierId: 'HDNOVARTIS'
+                    groupId: 'COSBRIDGE'
+                    firstName: 'TESTTELEPHONY'
+                    lastName: 'TEST'
+                    billingZipCode: '33810'
+                    shippingZipCode: '33810'
+                    birthDate: '1958-07-15T00:00:00'
+                    status: 'ACTIVE'
+                    mfi: '1067104'
+        '401':
+          description: Authentication failed - authStatus is 0
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authStatus:
+                    type: integer
+                    example: 0
+                    description: Authentication failed
+                  SSIVR_Authentication_ErrorStatus:
+                    type: string
+                    example: 'Customer not found'
+                  status:
+                    type: integer
+                    example: 401
+
+  /get_refill:
+    get:
+      operationId: getRefill
+      summary: Get available refills
+      description: Retrieve available prescription refills for an authenticated patient. IMPORTANT - Only call this endpoint after authStatus is 1. authStatus can be 1 because the customer DOB matched birthDate from /Patients/Search in the phone lookup flow, or because /authentication returned authStatus 1 in the fallback flow. If authStatus is 0, do not call this endpoint. Use epostPatientNum from /Patients/Search after DOB match, or from the authentication response after fallback authentication.
+      tags:
+        - Refills
+      parameters:
+        - name: epostPatientNum
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Patient number for an authenticated customer. Use epostPatientNum from /Patients/Search after DOB match, or from authentication response after fallback authentication. Requires authStatus=1.
+          example: '803003'
+        - name: isMailOrderPlus
+          in: query
+          required: true
+          schema:
+            type: string
+            default: 'true'
+          description: Mail order plus flag - always send as true
+          example: 'true'
+      responses:
+        '200':
+          description: Refill information retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hasRefill:
+                    type: string
+                    description: Whether patient has available refills
+                    example: 'true'
+                  numOfRefills:
+                    type: integer
+                    description: Number of available refills
+                    example: 2
+                  isMailOrderPlusRefill:
+                    type: string
+                    description: Whether refill is mail order plus
+                    example: 'false'
+                  refillBody:
+                    type: object
+                    description: Object containing refills (refill1, refill2, etc.)
+                    additionalProperties:
+                      type: object
+                      properties:
+                        ePostPatientNum:
+                          type: integer
+                          description: Patient number
+                          example: 803003
+                        rxNumber:
+                          type: integer
+                          description: Prescription number
+                          example: 10570576
+                        drugName:
+                          type: string
+                          description: Name of the medication
+                          example: 'COSENTYX INJ 150MG/ML'
+                        dosageForm:
+                          type: string
+                          description: Dosage form
+                          example: ''
+                        strength:
+                          type: string
+                          description: Medication strength
+                          example: '150'
+                        lastFillDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: Last fill date
+                          example: null
+                        expireDate:
+                          type: string
+                          format: date-time
+                          description: Prescription expiration date
+                          example: '2027-04-01T00:00:00'
+                        refillDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: Next refill date
+                          example: null
+                        writtenProductDeaClass:
+                          type: integer
+                          description: DEA class of written product
+                          example: 0
+                        dispensedProductDeaClass:
+                          type: integer
+                          description: DEA class of dispensed product
+                          example: 0
+                        writtenProductNdc:
+                          type: string
+                          description: NDC of written product
+                          example: '00078063997'
+                        dispensedProductNdc:
+                          type: string
+                          description: NDC of dispensed product
+                          example: '00078063997'
+                        writtenProductGpi:
+                          type: string
+                          description: GPI of written product
+                          example: '32232'
+                        dispensedProductGpi:
+                          type: string
+                          description: GPI of dispensed product
+                          example: '32232'
+                        isRestrictedDrug:
+                          type: boolean
+                          description: Whether drug is restricted
+                          example: false
+                        autoRefill:
+                          type: boolean
+                          description: Whether auto-refill is enabled
+                          example: false
+                        canRefill:
+                          type: boolean
+                          description: Whether prescription can be refilled
+                          example: true
+                        coldShip:
+                          type: boolean
+                          description: Requires cold shipping
+                          example: true
+                        copay:
+                          type: number
+                          description: Copay amount
+                          example: 0
+                        highCopay:
+                          type: boolean
+                          description: Whether copay is high
+                          example: false
+                        orderLineQueueStatus:
+                          type: string
+                          nullable: true
+                          description: Order line queue status
+                          example: null
+                        remainingRefills:
+                          type: integer
+                          description: Number of refills remaining
+                          example: 11
+                        remainingQuantity:
+                          type: integer
+                          description: Remaining quantity
+                          example: 330
+                        isExpired:
+                          type: boolean
+                          description: Whether prescription is expired
+                          example: false
+                        isEligibleForAutoRefills:
+                          type: boolean
+                          description: Whether eligible for auto-refills
+                          example: false
+                        isSpecialty:
+                          type: boolean
+                          description: Whether it's a specialty medication
+                          example: false
+                        isMailOrderPlus:
+                          type: boolean
+                          description: Whether it's mail order plus
+                          example: false
+              example:
+                hasRefill: 'true'
+                numOfRefills: 2
+                isMailOrderPlusRefill: 'false'
+                refillBody:
+                  refill1:
+                    ePostPatientNum: 803003
+                    rxNumber: 10570576
+                    drugName: 'COSENTYX INJ 150MG/ML'
+                    dosageForm: ''
+                    strength: '150'
+                    lastFillDate: null
+                    expireDate: '2027-04-01T00:00:00'
+                    refillDate: null
+                    writtenProductDeaClass: 0
+                    dispensedProductDeaClass: 0
+                    writtenProductNdc: '00078063997'
+                    dispensedProductNdc: '00078063997'
+                    writtenProductGpi: '32232'
+                    dispensedProductGpi: '32232'
+                    isRestrictedDrug: false
+                    autoRefill: false
+                    canRefill: true
+                    coldShip: true
+                    copay: 0
+                    highCopay: false
+                    orderLineQueueStatus: null
+                    remainingRefills: 11
+                    remainingQuantity: 330
+                    isExpired: false
+                    isEligibleForAutoRefills: false
+                    isSpecialty: false
+                    isMailOrderPlus: false
+                  refill2:
+                    ePostPatientNum: 803003
+                    rxNumber: 10570575
+                    drugName: 'COSENTYX PEN INJ 150MG/ML'
+                    dosageForm: ''
+                    strength: '150'
+                    lastFillDate: null
+                    expireDate: '2027-04-01T00:00:00'
+                    refillDate: null
+                    writtenProductDeaClass: 0
+                    dispensedProductDeaClass: 0
+                    writtenProductNdc: '00078063968'
+                    dispensedProductNdc: '00078063968'
+                    writtenProductGpi: '31861'
+                    dispensedProductGpi: '31861'
+                    isRestrictedDrug: false
+                    autoRefill: false
+                    canRefill: true
+                    coldShip: true
+                    copay: 0
+                    highCopay: false
+                    orderLineQueueStatus: null
+                    remainingRefills: 11
+                    remainingQuantity: 330
+                    isExpired: false
+                    isEligibleForAutoRefills: false
+                    isSpecialty: false
+                    isMailOrderPlus: false
+        '404':
+          description: No refills found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hasRefill:
+                    type: string
+                    example: 'false'
+                  numOfRefills:
+                    type: integer
+                    example: 0
+
+  /Place_Order:
+    post:
+      operationId: placeOrder
+      summary: Place a prescription order
+      description: Place an order for prescription refills. IMPORTANT - Only call this endpoint after authStatus is 1, get_refill was successful, the customer selected which prescriptions to order, and the customer confirmed the shipping address. authStatus can be 1 because DOB matched birthDate from /Patients/Search in the phone lookup flow, or because /authentication returned authStatus 1 in the fallback flow. Use epostPatientNum from /Patients/Search or authentication, use addressSeqNum from authentication/order address data, and build rxNumArray from get_refill response. Use ShippingMethodId of 506 and paymentMethodId of 6 by default unless specified otherwise. This will create an order for the specified prescriptions and return the order number and status.
+      tags:
+        - Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ePostPatientNum
+                - rxNumArray
+                - addressSeqNum
+              properties:
+                ePostPatientNum:
+                  type: string
+                  description: Patient number for the authenticated customer. Use epostPatientNum from /Patients/Search after DOB match, or apiReceivedData.epostPatientNum from authentication response.
+                  example: '803003'
+                rxNumArray:
+                  type: string
+                  description: Prescription number(s) to order - build from get_refill response (refillBody.refillX.rxNumber). Comma separated if multiple prescriptions.
+                  example: '10570635'
+                addressSeqNum:
+                  type: string
+                  description: Address sequence number from authentication response (patientDetailResponse.addresses where defaultShip=true, use addressSeqNum field)
+                  example: '1038886'
+                ShippingMethodId:
+                  type: string
+                  default: '506'
+                  description: Shipping method ID - default is 506
+                  example: '506'
+                paymentMethodId:
+                  type: string
+                  default: '6'
+                  description: Payment method ID - default is 6
+                  example: '6'
+            example:
+              ePostPatientNum: '803003'
+              rxNumArray: '10570635,10570636'
+              addressSeqNum: '1038886'
+              ShippingMethodId: '506'
+              paymentMethodId: '6'
+      responses:
+        '200':
+          description: Order placed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  successResponse:
+                    type: object
+                    properties:
+                      lambdaResult:
+                        type: string
+                        description: Result status
+                        example: 'Success'
+                      message:
+                        type: string
+                        description: Success message
+                        example: 'Order placed successfully'
+                      apiResponse:
+                        type: object
+                        properties:
+                          epostPatientNum:
+                            type: integer
+                            description: Patient number
+                            example: 803003
+                          rxNumbers:
+                            type: array
+                            items:
+                              type: integer
+                            description: Prescription numbers in the order
+                            example: [10570576]
+                          message:
+                            type: string
+                            description: API message
+                            example: 'The order was created'
+                          success:
+                            type: boolean
+                            description: Whether order was successful
+                            example: true
+                          orderNumber:
+                            type: string
+                            description: The created order number
+                            example: '7455767'
+                          errors:
+                            type: string
+                            nullable: true
+                            description: Any errors
+                            example: null
+                      orderStatus:
+                        type: string
+                        description: Order status - true if successful
+                        example: 'true'
+              example:
+                successResponse:
+                  lambdaResult: 'Success'
+                  message: 'Order placed successfully'
+                  apiResponse:
+                    epostPatientNum: 803003
+                    rxNumbers: [10570576]
+                    message: 'The order was created'
+                    success: true
+                    orderNumber: '7455767'
+                    errors: null
+                  orderStatus: 'true'
+        '400':
+          description: Order placement failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorResponse:
+                    type: object
+                    properties:
+                      statusCode:
+                        type: string
+                        description: HTTP status code
+                        example: '500'
+                      lambdaResult:
+                        type: string
+                        description: Result status
+                        example: 'Failed'
+                      message:
+                        type: string
+                        description: Error message
+                        example: 'Error occurred while placing order (MailOrderPlus)'
+                      error:
+                        type: string
+                        description: Error details
+                        example: 'Request failed with status code 400'
+                      apiResponse:
+                        type: object
+                        properties:
+                          type:
+                            type: string
+                            example: 'https://tools.ietf.org/html/rfc7231#section-6.5.1'
+                          title:
+                            type: string
+                            example: 'Bad Request'
+                          status:
+                            type: integer
+                            example: 400
+                          detail:
+                            type: string
+                            description: Detailed error message
+                            example: 'An error occurred while creating an order. See error details: Order Line REFILL[0] Rx Number: 10570635 found on OPEN order with External ID: NULL; '
+                          traceId:
+                            type: string
+                            example: '00-5d2948eb21c58e89b6e7a433d8bb6507-1b5ee948729ba414-00'
+                      orderStatus:
+                        type: string
+                        description: Order status - false if failed
+                        example: 'false'
+              example:
+                errorResponse:
+                  statusCode: '500'
+                  lambdaResult: 'Failed'
+                  message: 'Error occurred while placing order (MailOrderPlus)'
+                  error: 'Request failed with status code 400'
+                  apiResponse:
+                    type: 'https://tools.ietf.org/html/rfc7231#section-6.5.1'
+                    title: 'Bad Request'
+                    status: 400
+                    detail: 'An error occurred while creating an order. See error details: Order Line REFILL[0] Rx Number: 10570635 found on OPEN order with External ID: NULL; '
+                    traceId: '00-5d2948eb21c58e89b6e7a433d8bb6507-1b5ee948729ba414-00'
+                  orderStatus: 'false'
+
+  /orderStatus:
+    get:
+      operationId: getOrderStatus
+      summary: Get order status
+      description: Retrieve the status of customer orders. IMPORTANT - Only call this endpoint after authStatus is 1. authStatus can be 1 because DOB matched birthDate from /Patients/Search in the phone lookup flow, or because /authentication returned authStatus 1 in the fallback flow. If authStatus is 0, do not provide order status to the customer.
+      tags:
+        - Order Status
+      parameters:
+        - name: epostPatientNum
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Patient number for the authenticated customer. Use epostPatientNum from /Patients/Search after DOB match, or apiReceivedData.epostPatientNum from authentication response.
+          example: '706385'
+      responses:
+        '200':
+          description: Order status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    description: HTTP status code
+                    example: 200
+                  result:
+                    type: object
+                    description: Object containing orders (order1, order2, order3, etc.)
+                    additionalProperties:
+                      type: object
+                      properties:
+                        epostPatientNum:
+                          type: integer
+                          description: Patient number
+                          example: 706385
+                        orderNumber:
+                          type: integer
+                          description: Order number
+                          example: 7454950
+                        lineItems:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              ePostPatientNum:
+                                type: integer
+                                example: 706385
+                              rxNumber:
+                                type: integer
+                                description: Prescription number
+                                example: 10569851
+                              fillStatus:
+                                type: string
+                                description: Fill status (Shipped, Canceled, Processing, etc.)
+                                example: 'Shipped'
+                              drugName:
+                                type: string
+                                description: Name of the medication
+                                example: 'COSENTYX INJ 150MG/ML'
+                              dosageForm:
+                                type: string
+                                description: Dosage form
+                                example: 'SOLUTION (GM)'
+                              splitEPostOrderNum:
+                                type: string
+                                example: ''
+                              isSpecialty:
+                                type: boolean
+                                example: false
+                              isMailOrderPlus:
+                                type: boolean
+                                example: true
+                              coldShip:
+                                type: boolean
+                                description: Requires cold shipping
+                                example: true
+                        orderStatus:
+                          type: string
+                          enum:
+                            - SHIPPED
+                            - CANCELLED
+                            - PROCESSING
+                            - ON_HOLD
+                            - DELIVERED
+                          description: Current order status
+                          example: 'SHIPPED'
+                        holdReason:
+                          type: string
+                          nullable: true
+                          description: Reason for hold if applicable
+                          example: null
+                        holdReasonCode:
+                          type: integer
+                          example: 0
+                        isMailOrderPlus:
+                          type: boolean
+                          example: true
+                        shipDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: Date order was shipped
+                          example: '2026-03-18T00:00:00'
+                        shippingTrackingNumber:
+                          type: string
+                          description: Tracking number for shipment
+                          example: '7562384'
+                        splitOrder:
+                          type: boolean
+                          example: false
+                        estimatedShipDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          example: null
+                        canEdit:
+                          type: boolean
+                          example: false
+                        canCancel:
+                          type: boolean
+                          example: false
+                        shipAddress:
+                          type: object
+                          properties:
+                            addressSeqNum:
+                              type: integer
+                              example: 933149
+                            line1:
+                              type: string
+                              example: '500 EAGLE RUN'
+                            line2:
+                              type: string
+                              example: 'EFABCC'
+                            line3:
+                              type: string
+                              nullable: true
+                              example: null
+                            city:
+                              type: string
+                              example: 'LAKELAND'
+                            state:
+                              type: string
+                              example: 'FL'
+                            zipCode:
+                              type: string
+                              example: '33810'
+                            zipCodeFour:
+                              type: string
+                              nullable: true
+                              example: null
+                            poBox:
+                              type: boolean
+                              example: false
+                            countryCode:
+                              type: string
+                              nullable: true
+                              example: null
+                        shipCarrier:
+                          type: string
+                          description: Shipping carrier
+                          example: 'UPS'
+                        shipMethodCode:
+                          type: string
+                          example: 'UPS 1S'
+                        shipMethod:
+                          type: string
+                          description: Shipping method description
+                          example: 'UPS NEXT DAY AIR (UPS 1S) NO CHARGE'
+                        paymentMethod:
+                          type: string
+                          example: 'BILL PAYMENT LATER'
+                        coldShip:
+                          type: boolean
+                          example: true
+                  numOfOrder:
+                    type: integer
+                    description: Total number of orders
+                    example: 3
+                  isOnHold:
+                    type: string
+                    description: Whether any order is on hold
+                    example: 'false'
+                  isShippedOrProcessing:
+                    type: string
+                    description: Whether any order is shipped or processing
+                    example: 'false'
+              example:
+                statusCode: 200
+                result:
+                  order1:
+                    epostPatientNum: 706385
+                    orderNumber: 7454950
+                    lineItems:
+                      - ePostPatientNum: 706385
+                        rxNumber: 10569851
+                        fillStatus: 'Canceled'
+                        drugName: 'COSENTYX INJ 150MG/ML'
+                        dosageForm: ''
+                        isSpecialty: false
+                        isMailOrderPlus: true
+                        coldShip: true
+                    orderStatus: 'CANCELLED'
+                    holdReason: null
+                    holdReasonCode: 0
+                    isMailOrderPlus: true
+                    shipDate: null
+                    shippingTrackingNumber: ''
+                    splitOrder: false
+                    estimatedShipDate: null
+                    canEdit: false
+                    canCancel: false
+                    shipAddress:
+                      addressSeqNum: 933149
+                      line1: '500 EAGLE RUN'
+                      line2: 'EFABCC'
+                      line3: null
+                      city: 'LAKELAND'
+                      state: 'FL'
+                      zipCode: '33810'
+                      zipCodeFour: null
+                      poBox: false
+                      countryCode: null
+                    shipCarrier: 'UPS'
+                    shipMethodCode: 'UPS 1S'
+                    shipMethod: 'UPS NEXT DAY AIR (UPS 1S) NO CHARGE'
+                    paymentMethod: 'BILL PAYMENT LATER'
+                    coldShip: true
+                numOfOrder: 3
+                isOnHold: 'false'
+                isShippedOrProcessing: 'false'
+        '401':
+          description: Unauthorized - authentication failed (authStatus was 0)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    type: string
+                    example: 'Authentication required'
+        '404':
+          description: No orders found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 404
+                  error:
+                    type: string
+                    example: 'No orders found for this customer'
+
+  /sendToConnectFlow:
+    post:
+      operationId: sendToConnectFlow
+      summary: Send collected data to AWS Connect flow
+      description: Send all collected customer data and session information back to the AWS Connect flow for routing and tracking. Call this tool when the conversation is complete or when transferring to an agent.
+      tags:
+        - Connect Flow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                callerName:
+                  type: string
+                  description: Customer's full name from authentication (customersName)
+                  example: 'TESTTELEPHONY TEST'
+                callerFirstName:
+                  type: string
+                  description: Customer's first name from authentication (customersFirstName)
+                  example: 'TESTTELEPHONY'
+                phoneNumber:
+                  type: string
+                  description: Customer's phone number used for authentication
+                  example: '3237300432'
+                zipCode:
+                  type: string
+                  description: Customer's zip code used for authentication
+                  example: '33810'
+                epostPatientNum:
+                  type: string
+                  description: Patient number for the authenticated customer. Use epostPatientNum from /Patients/Search after DOB match, or from authentication response after fallback authentication.
+                  example: '803003'
+                memberId:
+                  type: string
+                  description: Customer's member ID
+                  example: 'null'
+                state:
+                  type: string
+                  description: Customer's state from shipping address
+                  example: 'FL'
+                authStatus:
+                  type: string
+                  description: Authentication status - 1 for success, 0 for failed
+                  example: '1'
+                hasRefill:
+                  type: string
+                  description: Whether customer has available refills - true or false
+                  example: 'true'
+                numOfRefills:
+                  type: string
+                  description: Number of available refills
+                  example: '2'
+                orderPlaced:
+                  type: string
+                  description: Whether an order was placed - true or false
+                  example: 'true'
+                orderNumber:
+                  type: string
+                  description: Order number if order was placed
+                  example: '7455767'
+                intentType:
+                  type: string
+                  description: Type of intent - REFILL_INQUIRY, ORDER_PLACED, or TRANSFER_REQUESTED
+                  example: 'ORDER_PLACED'
+                transferReason:
+                  type: string
+                  description: Reason for transfer if customer requested transfer to agent
+                  example: ''
+              required:
+                - callerName
+                - phoneNumber
+                - epostPatientNum
+                - authStatus
+                - intentType
+      responses:
+        '200':
+          description: Data sent to Connect flow successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    description: Whether data was sent successfully
+                    example: true
+                  message:
+                    type: string
+                    description: Status message
+                    example: 'Data sent to Connect flow successfully'
+              example:
+                success: true
+                message: 'Data sent to Connect flow successfully'
+
+tags:
+  - name: Patients
+    description: GET /Patients/Search - Search for patient records using PhoneNumber query parameter.
+  - name: Authentication
+    description: GET /authentication - Customer authentication using PhoneNumber, ZipCode, and DOB query parameters. Check authStatus in response - 1 means success, 0 means failed.
+  - name: Refills
+    description: GET /get_refill - Get available prescription refills using epostPatientNum query parameter. Only call when authStatus is 1.
+  - name: Orders
+    description: POST /Place_Order - Place a prescription order using JSON request body. Only call when authStatus is 1, get_refill succeeded, prescriptions were selected, and address was confirmed. Use data from /Patients/Search or fallback authentication plus get_refill responses.
+  - name: Order Status
+    description: GET /orderStatus - Check order status using epostPatientNum query parameter. Only available when authStatus is 1.
+  - name: Connect Flow
+    description: POST /sendToConnectFlow - Send collected customer data and session information to AWS Connect flow for routing and tracking.
